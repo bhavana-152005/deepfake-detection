@@ -1,0 +1,12 @@
+flask
+torch
+torchvision
+timm
+facenet-pytorch
+pytorch-wavelets
+google-genai
+groq
+Pillow
+numpy
+python-dotenv
+opencv-python

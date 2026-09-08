@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VeriFace | Deepfake Detection System</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Space+Grotesk:wght@500;700&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #6366f1;
+            /* Indigo */
+            --secondary: #ec4899;
+            /* Pink */
+            --accent: #06b6d4;
+            /* Cyan */
+            --dark-bg: #0f172a;
+            --glass-bg: rgba(17, 25, 40, 0.75);
+            --glass-border: rgba(255, 255, 255, 0.125);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* --- LIQUID BACKGROUND ANIMATION --- */
+        .liquid-wrapper {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.6;
+            animation: float 20s infinite alternate;
+        }
+
+        .blob-1 {
+            top: -10%;
+            left: -10%;
+            width: 500px;
+            height: 500px;
+            background: var(--primary);
+            animation-delay: 0s;
+        }
+
+        .blob-2 {
+            bottom: -10%;
+            right: -10%;
+            width: 400px;
+            height: 400px;
+            background: var(--secondary);
+            animation-delay: -5s;
+        }
+
+        .blob-3 {
+            top: 40%;
+            left: 40%;
+            width: 300px;
+            height: 300px;
+            background: var(--accent);
+            animation-delay: -10s;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translate(0, 0) scale(1);
+            }
+
+            100% {
+                transform: translate(40px, -60px) scale(1.1);
+            }
+        }
+
+        /* --- GLASS DASHBOARD (MAIN CONTAINER) --- */
+        .dashboard {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 40px;
+            width: 90%;
+            max-width: 1000px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            margin: 20px;
+        }
+
+        /* --- HEADER --- */
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2.5rem;
+            background: linear-gradient(to right, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        /* --- UPLOAD SECTION --- */
+        .upload-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .custom-file-upload {
+            border: 2px dashed var(--glass-border);
+            border-radius: 16px;
+            padding: 30px 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.02);
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .custom-file-upload:hover {
+            border-color: var(--accent);
+            background: rgba(6, 182, 212, 0.05);
+            transform: translateY(-2px);
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        /* Hide default input */
+
+        .upload-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .upload-text {
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        /* PREVIEW CONTAINER WITH SCANNER */
+        #preview-container {
+            position: relative;
+            margin-top: 20px;
+            border-radius: 12px;
+            overflow: hidden;
+            display: inline-block;
+            border: 1px solid var(--glass-border);
+            max-width: 100%;
+        }
+
+        #preview {
+            display: block;
+            max-width: 300px;
+            height: auto;
+        }
+
+        /* The Scanning Laser Line */
+        .scanner-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: #00ff00;
+            box-shadow: 0 0 10px #00ff00;
+            animation: scan 2s linear infinite;
+            display: none;
+            /* Hidden by default */
+            z-index: 10;
+        }
+
+        /* Show scanner when preview is visible */
+        #preview[style*="block"]+.scanner-line {
+            display: block;
+        }
+
+        @keyframes scan {
+            0% {
+                top: 0;
+            }
+
+            50% {
+                top: 100%;
+            }
+
+            100% {
+                top: 0;
+            }
+        }
+
+        /* --- ACTION BUTTON --- */
+        .predict-btn {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border: none;
+            padding: 14px 40px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        /* --- RESULTS SECTION --- */
+        #result {
+            margin-top: 30px;
+            font-size: 2rem;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        #confidence {
+            text-align: center;
+            color: var(--accent);
+            font-family: 'Space Grotesk', sans-serif;
+            margin-bottom: 30px;
+        }
+
+        /* --- FORENSIC VISUALS GRID --- */
+        #visuals {
+            display: none;
+            /* Logic controls this */
+            margin-top: 40px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid var(--glass-border);
+        }
+
+        #visuals h3 {
+            text-align: center;
+            margin-bottom: 25px;
+            font-weight: 300;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 15px;
+        }
+
+        .visual-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            justify-items: center;
+        }
+
+        .visual-card {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            text-align: center;
+            width: 100%;
+        }
+
+        .visual-card h4 {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 15px;
+            text-transform: uppercase;
+        }
+
+        .visual-card img {
+            max-width: 100%;
+            border-radius: 8px;
+            height: auto;
+            max-height: 200px;
+            object-fit: contain;
+        }
+
+        /* --- GEMINI EXPLANATION --- */
+        #explanation {
+            margin-top: 30px;
+            padding: 25px;
+            background: rgba(99, 102, 241, 0.1);
+            border-left: 4px solid var(--primary);
+            border-radius: 8px;
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #e2e8f0;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .dashboard {
+                padding: 20px;
+                width: 95%;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .visual-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="liquid-wrapper">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <main class="dashboard">
+        <header>
+            <h1>VeriFace AI</h1>
+            <p class="subtitle">Deepfake Forensic Detection System</p>
+        </header>
+
+        <div class="upload-section">
+            <label for="imageInput" class="custom-file-upload">
+                <span class="upload-icon">☁️</span>
+                <span class="upload-text">Click to Upload Suspect Image</span>
+            </label>
+            <input type="file" id="imageInput" accept="image/*" onchange="previewImage()" />
+
+            <div id="preview-container">
+                <img id="preview" style="display:none;" />
+                <div class="scanner-line"></div>
+            </div>
+
+            <button class="predict-btn" onclick="uploadImage()">Run Analysis</button>
+        </div>
+
+        <div id="result"></div>
+        <div id="confidence"></div>
+
+        <div id="visuals">
+            <h3>Model Visual Analysis</h3>
+            <div class="visual-row">
+
+                <div class="visual-card">
+                    <h4>Source Input</h4>
+                    <img id="originalImage" />
+                </div>
+
+                <div class="visual-card">
+                    <h4>Face ROI</h4>
+                    <img id="faceImage" />
+                </div>
+
+                <div class="visual-card">
+                    <h4>Heatmap Analysis</h4>
+                    <img id="gradcam" />
+                </div>
+
+            </div>
+        </div>
+
+        <div id="explanation"></div>
+
+    </main>
+
+    <script src="/static/js/main.js"></script>
+</body>
+
+</html>

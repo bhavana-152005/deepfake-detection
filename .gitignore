@@ -1,0 +1,15 @@
+# Sensitive data
+.env
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+
+# Project-specific uploads (Avoid bloating repo with test images)
+static/uploads/*
+static/faces/*
+static/gradcam/*
+!static/uploads/.gitkeep
